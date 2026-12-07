@@ -1,0 +1,26 @@
+# CD: this runs only after the CI workflow finishes green on main.
+# Render also waits for that green check (autoDeployTrigger: checksPass).
+# Leave RENDER_DEPLOY_HOOK unset while checksPass is on, or the site deploys twice.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+jobs:
+  render:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tell Render to redeploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "Tests passed. No RENDER_DEPLOY_HOOK secret is set, so this job did not call Render."
+            echo "render.yaml uses checksPass, so Render updates the demo after this green check once the blueprint is approved."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
+          echo "Render accepted the deploy hook."

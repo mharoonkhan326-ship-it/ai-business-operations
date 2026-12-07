@@ -1,0 +1,164 @@
+# Free blueprint: dashboard, API, Postgres, and Redis.
+# Approving this file does not start a paid worker.
+#
+# Worker and scheduler are below as comments. Render has no free plan for them.
+# Uncommenting those two blocks shows a price. Do not confirm it unless you mean to pay.
+# The desk pages work without them. Queued chat replies need the worker.
+
+services:
+  - type: web
+    name: mharoon-aiops-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: EXPOSE_DEV_TOKENS
+        value: "false"
+      - key: ALLOW_UNPAID_PLAN_CHANGES
+        value: "false"
+      - key: AI_PROVIDER
+        value: mock
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: PUBLIC_APP_URL
+        value: https://mharoon-aiops-web.onrender.com
+      - key: CORS_ORIGINS
+        value: https://mharoon-aiops-web.onrender.com
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mharoon-aiops-db
+          property: connectionString
+      - key: DATABASE_ADMIN_URL
+        fromDatabase:
+          name: mharoon-aiops-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: mharoon-aiops-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: web
+    name: mharoon-aiops-web
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /
+    envVars:
+      - key: API_PROXY_URL
+        value: https://mharoon-aiops-api.onrender.com
+
+  - type: keyvalue
+    name: mharoon-aiops-redis
+    plan: free
+    region: oregon
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  # Paid. Uncomment to ask Render for a price. Do not confirm unless you mean to pay.
+  # - type: worker
+  #   name: mharoon-aiops-worker
+  #   runtime: docker
+  #   region: oregon
+  #   branch: main
+  #   dockerfilePath: ./backend/Dockerfile
+  #   dockerContext: ./backend
+  #   dockerCommand: celery -A app.workers.celery_app worker --loglevel=info
+  #   envVars:
+  #     - key: APP_ENV
+  #       value: production
+  #     - key: COOKIE_SECURE
+  #       value: "true"
+  #     - key: TRUST_PROXY
+  #       value: "true"
+  #     - key: EXPOSE_DEV_TOKENS
+  #       value: "false"
+  #     - key: ALLOW_UNPAID_PLAN_CHANGES
+  #       value: "false"
+  #     - key: AI_PROVIDER
+  #       value: mock
+  #     - key: PUBLIC_APP_URL
+  #       value: https://mharoon-aiops-web.onrender.com
+  #     - key: CORS_ORIGINS
+  #       value: https://mharoon-aiops-web.onrender.com
+  #     - key: SECRET_KEY
+  #       fromService:
+  #         name: mharoon-aiops-api
+  #         type: web
+  #         envVarKey: SECRET_KEY
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: mharoon-aiops-db
+  #         property: connectionString
+  #     - key: REDIS_URL
+  #       fromService:
+  #         name: mharoon-aiops-redis
+  #         type: keyvalue
+  #         property: connectionString
+  #
+  # - type: worker
+  #   name: mharoon-aiops-beat
+  #   runtime: docker
+  #   region: oregon
+  #   branch: main
+  #   dockerfilePath: ./backend/Dockerfile
+  #   dockerContext: ./backend
+  #   dockerCommand: celery -A app.workers.celery_app beat --loglevel=info
+  #   envVars:
+  #     - key: APP_ENV
+  #       value: production
+  #     - key: COOKIE_SECURE
+  #       value: "true"
+  #     - key: TRUST_PROXY
+  #       value: "true"
+  #     - key: EXPOSE_DEV_TOKENS
+  #       value: "false"
+  #     - key: ALLOW_UNPAID_PLAN_CHANGES
+  #       value: "false"
+  #     - key: AI_PROVIDER
+  #       value: mock
+  #     - key: PUBLIC_APP_URL
+  #       value: https://mharoon-aiops-web.onrender.com
+  #     - key: CORS_ORIGINS
+  #       value: https://mharoon-aiops-web.onrender.com
+  #     - key: SECRET_KEY
+  #       fromService:
+  #         name: mharoon-aiops-api
+  #         type: web
+  #         envVarKey: SECRET_KEY
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: mharoon-aiops-db
+  #         property: connectionString
+  #     - key: REDIS_URL
+  #       fromService:
+  #         name: mharoon-aiops-redis
+  #         type: keyvalue
+  #         property: connectionString
+
+databases:
+  - name: mharoon-aiops-db
+    databaseName: aiops
+    user: aiops_app
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"
+    ipAllowList: []

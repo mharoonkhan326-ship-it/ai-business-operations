@@ -1,0 +1,61 @@
+# Public server. Use with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Set SITE_ADDRESS to the domain (no https://) and PUBLIC_APP_URL to https://that-domain.
+# Leave Meta, OpenAI, billing, and SMTP values empty until those accounts exist.
+
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+
+  migrate:
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      EXPOSE_DEV_TOKENS: "false"
+      ALLOW_UNPAID_PLAN_CHANGES: "false"
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+      CORS_ORIGINS: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+
+  backend:
+    ports: !reset []
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      EXPOSE_DEV_TOKENS: "false"
+      ALLOW_UNPAID_PLAN_CHANGES: "false"
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+      CORS_ORIGINS: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+
+  worker:
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      EXPOSE_DEV_TOKENS: "false"
+      ALLOW_UNPAID_PLAN_CHANGES: "false"
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+      CORS_ORIGINS: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+
+  beat:
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      EXPOSE_DEV_TOKENS: "false"
+      ALLOW_UNPAID_PLAN_CHANGES: "false"
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+      CORS_ORIGINS: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to https://your-domain}
+
+  frontend:
+    ports: !reset []
+
+  proxy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to your domain, without https://}

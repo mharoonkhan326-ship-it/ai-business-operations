@@ -1,0 +1,9 @@
+{
+  "id": "aiops-silence",
+  "name": "AI Ops Silence",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,95 @@
+# CI: GitHub runs this on every push. It does not use the .env on your computer.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: aiops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aiops"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install API dependencies
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Write a throwaway test env
+        run: |
+          cat > .env <<'EOF'
+          APP_ENV=development
+          SECRET_KEY=ci-secret-key-at-least-32-characters
+          COOKIE_SECURE=false
+          TRUST_PROXY=false
+          EXPOSE_DEV_TOKENS=false
+          POSTGRES_PASSWORD=ci-postgres-password
+          APP_DB_PASSWORD=ci-app-password
+          DATABASE_URL=postgresql+psycopg://aiops_app:ci-app-password@localhost:5432/aiops_test
+          DATABASE_ADMIN_URL=postgresql+psycopg://postgres:ci-postgres-password@localhost:5432/aiops_test
+          TEST_DATABASE_URL=postgresql+psycopg://aiops_app:ci-app-password@localhost:5432/aiops_test
+          TEST_DATABASE_ADMIN_URL=postgresql+psycopg://postgres:ci-postgres-password@localhost:5432/aiops_test
+          REDIS_URL=redis://localhost:6379/0
+          CORS_ORIGINS=http://localhost:3000
+          AI_PROVIDER=mock
+          ALLOW_UNPAID_PLAN_CHANGES=true
+          EOF
+
+      - name: Create the app role and test database
+        run: |
+          python - <<'PY'
+          import psycopg
+
+          admin = psycopg.connect(
+              "host=localhost port=5432 dbname=postgres user=postgres password=ci-postgres-password",
+              autocommit=True,
+          )
+          admin.execute("CREATE ROLE aiops_app LOGIN PASSWORD 'ci-app-password'")
+          admin.execute("CREATE DATABASE aiops_test")
+          admin.execute("GRANT CONNECT ON DATABASE aiops TO aiops_app")
+          admin.execute("GRANT CONNECT ON DATABASE aiops_test TO aiops_app")
+          admin.close()
+          for name in ("aiops", "aiops_test"):
+              db = psycopg.connect(
+                  f"host=localhost port=5432 dbname={name} user=postgres password=ci-postgres-password",
+                  autocommit=True,
+              )
+              db.execute("GRANT USAGE ON SCHEMA public TO aiops_app")
+              db.execute(
+                  "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public "
+                  "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO aiops_app"
+              )
+              db.close()
+          PY
+
+      - name: Run API tests
+        working-directory: backend
+        run: python -m pytest --ignore=tests/test_backup.py
