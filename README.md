@@ -6,6 +6,40 @@ Local prototype of a multi-tenant operations desk. A business keeps its catalog,
 
 This is a controlled local build. It is not a production launch, a Meta-approved app, or a payment-taking product.
 
+## Screenshots
+
+### Overview
+
+![Operations overview](docs/screenshots/overview.png)
+
+### Catalog and customers
+
+![Customers in light mode](docs/screenshots/customers-light.png)
+
+![Customers in dark mode](docs/screenshots/customers-dark.png)
+
+![Products](docs/screenshots/products.png)
+
+![Orders](docs/screenshots/orders.png)
+
+### Inbox and channels
+
+![Unified inbox](docs/screenshots/inbox.png)
+
+![Integrations](docs/screenshots/integrations.png)
+
+### Assistant settings
+
+![AI settings](docs/screenshots/ai-settings.png)
+
+![Languages and voice](docs/screenshots/languages.png)
+
+![Dashboard test chat](docs/screenshots/test-chat.png)
+
+### Local stack
+
+![Docker compose services](docs/screenshots/docker.png)
+
 ## What you need
 
 - Docker Desktop
