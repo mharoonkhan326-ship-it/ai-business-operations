@@ -24,3 +24,9 @@ jobs:
           fi
           curl --fail-with-body --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
           echo "Render accepted the deploy hook."
+
+      - name: App link
+        run: |
+          echo "App: https://mharoon-aiops-web.onrender.com"
+          echo "### App" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://mharoon-aiops-web.onrender.com" >> "$GITHUB_STEP_SUMMARY"
